@@ -660,7 +660,7 @@
       <div class="screen${banned ? ' streamClosed' : ''}">
         <div class="scTop"><span class="${live ? 'live' : 'rep'}">${banned ? '直播结束' : live ? '● 直播中' : '录屏'}</span><span>${esc(f.t)}</span><span>${f.view !== '——' ? '在线 ' + esc(f.view) : ''}</span></div>
         ${banned ? '' : `<div class="scCam">${esc(f.cam)}</div>`}
-        ${banned ? '' : slate ? '<div class="videoSlate">夜游神<br><b>独自夜探 23–28F</b></div>' : `<div class="frameStill"${f.lighting ? ` data-lighting="${esc(f.lighting)}"` : ''}><img class="framePic" src="assets/${f.t.replace(/:/g,'')}.jpg" alt="${esc(f.cam)}"></div>`}
+        ${banned ? '' : slate ? '<div class="videoSlate">夜游神<br><b>独自夜探 23–28F</b></div>' : `<img class="framePic" src="assets/${f.t.replace(/:/g,'')}.jpg" alt="${esc(f.cam)}">`}
         <div class="scDesc">${esc(f.desc)}</div>
         ${frameAudio(f).map((a) => `<div class="scAud">${esc(a)}</div>`).join('')}
       </div>
