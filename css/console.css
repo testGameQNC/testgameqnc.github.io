@@ -214,6 +214,14 @@ button:focus-visible,input:focus-visible,select:focus-visible {outline:2px solid
 .screen {border:0;background:#232326;background-image:none;padding:12px;margin:6px 12px 10px;border-radius:9px;min-height:0}
 .scTop {gap:6px;align-items:center;font-size:12px;color:#bfc0c5}.scTop .live {color:#ffafa1}.scTop .rep {color:#c0cde7}
 .scCam {color:#c3c4c9;font-size:12px}.framePic {display:block;width:100%;height:auto;max-height:290px;object-fit:contain;background:#141416;border-radius:5px;margin:8px 0}
+.frameStill {position:relative;width:fit-content;max-width:100%;margin:8px auto;overflow:hidden;border-radius:5px}
+.frameStill .framePic {width:auto;max-width:100%;margin:0;border-radius:0}
+.frameStill[data-lighting] .framePic {filter:brightness(.82) contrast(1.06)}
+.frameStill[data-lighting]::after {content:"";position:absolute;inset:0;pointer-events:none;background:var(--scene-light)}
+.frameStill[data-lighting=doorway] {--scene-light:radial-gradient(ellipse 56% 51% at 51% 81%,transparent 0%,rgba(0,0,0,.22) 48%,rgba(0,0,0,.88) 93%,rgba(0,0,0,.97) 100%),linear-gradient(to bottom,rgba(0,0,0,.82) 0%,rgba(0,0,0,.76) 38%,rgba(0,0,0,.14) 63%,transparent 80%)}
+.frameStill[data-lighting=hall] {--scene-light:radial-gradient(ellipse 49% 52% at 28% 47%,transparent 0%,rgba(0,0,0,.12) 37%,rgba(0,0,0,.72) 76%,rgba(0,0,0,.96) 100%),linear-gradient(to bottom,rgba(0,0,0,.72),transparent 36%)}
+.frameStill[data-lighting=top-floor] {--scene-light:radial-gradient(ellipse 38% 60% at 42% 51%,transparent 0%,rgba(0,0,0,.15) 46%,rgba(0,0,0,.76) 85%,rgba(0,0,0,.96) 100%),linear-gradient(to bottom,rgba(0,0,0,.64),transparent 28%)}
+.frameStill[data-lighting=flashlight] {--scene-light:radial-gradient(ellipse 65% 69% at 49% 57%,transparent 0%,rgba(0,0,0,.1) 48%,rgba(0,0,0,.64) 100%)}
 .scDesc,.scAud {font:14px/1.8 var(--sans);color:#ebebed}.scAud {border-left:2px solid #69605b;background:transparent;padding:0 9px;color:#d5c8bd}
 .streamClosed {padding:18px;min-height:105px}.streamClosed .scDesc {margin-top:12px}
 .videoSlate {padding:32px 12px;text-align:center;background:#313136;color:#dcdde0}
