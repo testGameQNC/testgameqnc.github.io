@@ -93,17 +93,20 @@
   }
   function syncWeather() {
     if (!weatherAudio) return;
-    const active=pageActive && !document.hidden && !UI.title && audioCtx.state==='running';
+    const active=pageActive && !UI.title;
     const strength=active ? stormStrength(S()) : 0;
     weatherAudio.sync(weatherEnabled.rain ? .40*strength : 0, weatherEnabled.thunder ? .43*strength : 0,
-      active && UI.menu && !UI.saves);
+      active && !document.hidden && audioCtx.state==='running' && UI.menu && !UI.saves);
   }
   function weatherControls() {
     const rows=Object.entries(weatherNames).map(([kind,label])=>
       `<div class="weatherRow"><span>${label}</span><button type="button" data-weather-preview="${kind}" aria-label="试听${label}">试听</button><button type="button" data-weather="${kind}" aria-label="${label}" aria-pressed="${weatherEnabled[kind]}">${weatherEnabled[kind]?'已开启':'已关闭'}</button></div>`).join('');
     return `<fieldset class="weatherControls"><legend>天气音效</legend>${rows}<small>开启后随天气播放。</small></fieldset>`;
   }
-  document.addEventListener('visibilitychange',syncWeather);
+  document.addEventListener('visibilitychange',()=>{
+    syncWeather();
+    if (!document.hidden && pageActive && !UI.title && audioCtx && audioCtx.state!=='running') armAudio();
+  });
   window.addEventListener('pagehide',()=>{pageActive=false; syncWeather();});
   window.addEventListener('pageshow',()=>{pageActive=true; syncWeather();});
   document.addEventListener('click',()=>{ if (!UI.title && audioCtx && audioCtx.state!=='running') armAudio(); },true);

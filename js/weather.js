@@ -4,7 +4,7 @@
   const rate = 22050;
 
   function makeRain(ctx) {
-    const length = 12 * rate, overlap = Math.round(.25 * rate);
+    const length = 60 * rate, overlap = 2 * rate;
     const buffer = ctx.createBuffer(2, length, rate);
     for (let ch = 0; ch < 2; ch++) {
       const samples = new Float32Array(length + overlap);
@@ -13,8 +13,7 @@
         const white = Math.random() * 2 - 1;
         soft += .36 * (white - soft);
         slow += .017 * (soft - slow);
-        const breeze = .88 + .12 * Math.sin(i * 2 * Math.PI / length + ch * .35);
-        samples[i] = (soft - slow) * .4 * breeze;
+        samples[i] = (soft - slow) * .352;
       }
       // Short, differently pitched impacts on the glass over a continuous diffuse bed.
       for (let at = 0; at < samples.length; at += 70 + Math.floor(Math.random() * 540)) {
@@ -28,8 +27,10 @@
       const channel = buffer.getChannelData(ch);
       channel.set(samples.subarray(0, length));
       for (let i = 0; i < overlap; i++) {
-        const mix = i / overlap;
-        channel[i] = samples[length + i] * (1 - mix) + samples[i] * mix;
+        // Equal-power crossfade: joining independent rain noise must not lower
+        // the average volume around the loop boundary.
+        const angle = i / (overlap - 1) * Math.PI / 2;
+        channel[i] = samples[length + i] * Math.cos(angle) + samples[i] * Math.sin(angle);
       }
     }
     return buffer;
