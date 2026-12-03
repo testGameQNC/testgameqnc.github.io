@@ -1,6 +1,0 @@
-node_modules/
-test-results/
-.local-*
-*.log
-.DS_Store
-Thumbs.db
