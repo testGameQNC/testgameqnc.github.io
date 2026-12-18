@@ -1292,6 +1292,30 @@ table.cmp tr.sel td { outline: 2px solid #1f5fbf; outline-offset: -2px; }
 }
 
 
+.title .panel.title-panel:has(.q3-book){width:min(540px,100%)}
+.q3-book{color:#d9d9dc;line-height:1.6;overflow-wrap:anywhere}
+.q3-book p{margin:0}
+.q3-book .q3-tip,.q3-book time,.q3-count{font-size:calc(13px*var(--fz,1));color:#b3b6bf}
+.q3-book .q3-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.q3-book form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0 16px}
+.q3-book .q3-line input[type=text]{flex:1 1 155px;width:auto;min-width:0}
+.q3-book textarea,.q3-book .q3-line input[type=text]{box-sizing:border-box;max-width:100%;font:calc(16px*var(--fz,1))/1.55 var(--font-ph);padding:8px 10px;user-select:text;background:#0d0f12;color:#f4f0e8;border:1px solid #41454c;border-radius:5px}
+.q3-book textarea{width:100%;min-height:76px;resize:vertical}
+.q3-book label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:7px 0;color:#d4c5a8}
+.q3-book input[type=checkbox]{width:17px;height:17px;accent-color:#dbbb7a}
+.q3-book .tbtn{padding:6px 14px;min-height:38px;font-size:calc(14px*var(--fz,1));letter-spacing:.05em}
+.q3-book .q3-send{background:#392f20;border-color:#a78248;color:#ffe1ac}
+.q3-book :focus-visible{outline:2px solid #dbbb7a;outline-offset:2px}
+.q3-book .q3-heading{border-top:1px solid #393b40;padding-top:10px}
+.q3-status:not(:empty){padding:10px 0;color:#dbc299}
+.q3-book article{border-top:1px solid #30343a;padding:12px 0}
+.q3-book article:first-child{border:0}
+.q3-book b,.q3-book a,.q3-book summary{color:#e4c48d}
+.q3-book summary{cursor:pointer;padding:6px 0}
+.q3-book .q3-message{margin-top:4px;white-space:pre-wrap;user-select:text;line-height:1.75}
+.q3-more{width:100%}
+.q3-book [hidden]{display:none}
+@media(max-width:430px){.q3-book .q3-line{gap:5px}.q3-book .q3-line input[type=text]{flex-basis:130px}.q3-book .q3-line time{font-size:calc(12px*var(--fz,1))}}
 
 /* Title content is centered as one group; toolbar stays at the top. */
 .title {
@@ -2337,7 +2361,112 @@ window.QNC3TrialStats = (function createTrialStats(config) {
 })({"url":"https://bxxaqioxrayhymydyqvy.supabase.co/rest/v1/rpc/qnc3_trial_stats","key":"sb_publishable_eDBadccjpzw7A_k6ZckNMw_VlRxKki6"});
 window.QNC3TrialStats.start();
 
-
+window.QNC3Guestbook = (function createGuestbook(config) {
+  const storageKey = 'qnc3_trial_guestbook_v1';
+  let sessionId, draft = '', spoiler = false, displayName = '';
+  function clientId() {
+    if (sessionId) return sessionId;
+    try {
+      const id = localStorage.getItem(storageKey);
+      if (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return sessionId = id;
+    } catch {}
+    sessionId = crypto.randomUUID();
+    try { localStorage.setItem(storageKey, sessionId); } catch {}
+    return sessionId;
+  }
+  return function mount(host, h) {
+    const live = location.origin === 'https://testgameqnc.github.io';
+    const board = h('div', {class:'q3-book'});
+    host.append(board);
+    if (!live) {
+      board.append(h('p',{text:'本地预览不连接留言板。请在网页版查看和发表留言。'}),
+        h('a',{href:'https://testgameqnc.github.io/',target:'_blank',rel:'noopener noreferrer',text:'打开网页版试玩'}));
+      return;
+    }
+    const name = h('input',{type:'text',maxlength:12,placeholder:'昵称（选填，默认匿名）','aria-label':'昵称，最多 12 字',autocomplete:'off'});
+    const body = h('textarea',{rows:3,maxlength:300,placeholder:'想对老K或其他玩家说点什么？','aria-label':'留言内容，最多 300 字'});
+    const flag = h('input',{type:'checkbox'});
+    const count = h('span',{class:'q3-count'});
+    const send = h('button',{type:'submit',class:'tbtn q3-send',text:'发表留言'});
+    const status = h('div',{role:'status',class:'q3-status','aria-live':'polite'});
+    const list = h('div',{class:'q3-posts',role:'list','aria-label':'最新留言'});
+    const refresh = h('button',{type:'button',class:'tbtn',text:'刷新',onclick:()=>load('refresh')});
+    const more = h('button',{type:'button',class:'tbtn q3-more',text:'查看更早留言',onclick:()=>load('more')});
+    let busy = false, cursor;
+    more.hidden = true;
+    name.value = displayName;
+    body.value = draft;
+    flag.checked = spoiler;
+    function update() {
+      draft = body.value;
+      spoiler = flag.checked;
+      displayName = name.value;
+      count.textContent = Array.from(draft).length + ' / 300';
+      send.disabled = busy || !draft.trim() || Array.from(draft).length > 300;
+    }
+    body.addEventListener('input', update);
+    name.addEventListener('input', update);
+    flag.addEventListener('change', update);
+    update();
+    const form = h('form',{onsubmit:e=>{e.preventDefault(); if (!send.disabled) load('send');}},
+      h('div',{class:'q3-line'}, name,h('label',{},flag,'含剧透')),body,
+      h('div',{class:'q3-line'},count,send));
+    board.append(h('p',{class:'q3-tip',text:'留言对所有玩家公开。请勿留下联系方式，涉及剧情请勾选「含剧透」。'}),
+      form,h('div',{class:'q3-line q3-heading'},h('strong',{text:'最新留言'}),refresh),status,list,more);
+    function post(row) {
+      const time = new Date(row.created).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+      const text = h('p',{class:'q3-message',text:row.body});
+      return h('article',{role:'listitem'},
+        h('div',{class:'q3-line'},h('b',{text:row.nickname}),h('time',{datetime:row.created,text:time})),
+        row.spoiler ? h('details',{},h('summary',{text:'含剧透 · 点击展开'}),text) : text);
+    }
+    async function load(action) {
+      if (busy) return;
+      busy = true;
+      const sending = action==='send', append = action==='more';
+      const notice = append ? more : status;
+      notice.textContent = sending ? '正在发表…' : '正在读取…';
+      send.disabled = refresh.disabled = more.disabled = true;
+      if (sending) name.disabled = flag.disabled = body.disabled = true;
+      const ctrl = new AbortController();
+      const timeout = setTimeout(()=>ctrl.abort(),12000);
+      try {
+        const params = sending ? {p_name:name.value.trim(),p_body:body.value.trim(),p_spoiler:flag.checked,p_client:clientId()}
+          : append ? {p_before:cursor} : {};
+        const resp = await fetch(config.url,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
+          signal:ctrl.signal,headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(params)});
+        if (!resp.ok) throw Error();
+        const data = await resp.json();
+        if (!host.isConnected) return;
+        if (data.error) {
+          status.textContent = ({duplicate:'这条留言已发过，请勿重复发表。',slow:'留言太快了，请稍后再试。',invalid:'请检查昵称和留言长度，内容不能为空。'})[data.error] || '发表失败，请稍后重试。';
+          return;
+        }
+        if (!Array.isArray(data.messages)) throw Error();
+        const posts = data.messages.map(post);
+        if (!append) list.replaceChildren();
+        list.append(...posts);
+        cursor = data.messages.at(-1)?.id;
+        more.hidden = !data.more || !cursor;
+        if (sending) {
+          body.value = '';
+          flag.checked = false;
+          host.scrollTop = 0;
+        }
+        status.textContent = sending ? '留言已发表。' : (!cursor && !append ? '还没有人留言，来写下第一条吧。' : '');
+      } catch {
+        notice.textContent = append ? '读取失败，点击重试' : sending ? '未确认是否发表成功，请先刷新查看。' : '暂时无法读取留言，请点击刷新。';
+      } finally {
+        clearTimeout(timeout);
+        busy = false;
+        name.disabled = flag.disabled = body.disabled = refresh.disabled = more.disabled = false;
+        if (more.textContent==='正在读取…' || !append) more.textContent = '查看更早留言';
+        if (host.isConnected) update();
+      }
+    }
+    load('refresh');
+  };
+})({"url":"https://bxxaqioxrayhymydyqvy.supabase.co/rest/v1/rpc/qnc3_trial_guestbook","key":"sb_publishable_eDBadccjpzw7A_k6ZckNMw_VlRxKki6"});
 window.Y2K2_AUDIO = {};
 // 游戏声音（沿用《千年虫2》的写法）：现场合成的场景配乐，以及结局 C 的内嵌录音。
 // 三代：结局C谢幕《点给——》的《春山有回音》由 story3/special.js 直接播放；三代的结局页没有合影，下面的 photoC 不会触发。
@@ -5704,7 +5833,7 @@ const Y2K = (() => {
     const langs = h('div', { class: 'langs', role: 'group', 'aria-label': 'Language' });
     langs.hidden = READY.length < 2;
     Object.entries(LANGS).filter(([code]) => READY.includes(code)).forEach(([code, label]) => langs.append(h('button', { class: 'lbtn' + (code === LANG ? ' on' : ''), lang: code, 'aria-pressed': code === LANG ? 'true' : 'false', text: label, onclick: () => { if (code === LANG) return; const m = meta(); m.lang = code; setMeta(m); location.reload(); } })));
-    tl.append(h('div', { class: 'title-topbar' }, h('div', { class: 'title-actions' }, songButton), langs), h('div', { class: 'title-content' }, clk, h('h1', { html: _t('千年<span>虫</span> 3') }), h('div', { class: 'sub', text: _t('春山不语 · 试玩版') }), menu, panel, window.QNC3TrialStats?.mount(),
+    tl.append(h('div', { class: 'title-topbar' }, h('div', { class: 'title-actions' }, songButton, h('button', { id: 'trial-guestbook', class: 'tbtn feedback-entry-button', text: '留言板', 'aria-haspopup': 'dialog', onclick: e => window.QNC3Guestbook(titlePanel(panel, '留言板', e.currentTarget), h) })), langs), h('div', { class: 'title-content' }, clk, h('h1', { html: _t('千年<span>虫</span> 3') }), h('div', { class: 'sub', text: _t('春山不语 · 试玩版') }), menu, panel, window.QNC3TrialStats?.mount(),
       h('div', { class: 'foot' }, h('div', { class: 'community', text: _t('QQ群') + '：1130040971' }), h('div', { text: _t('本作纯属虚构 · 建议用电脑上的 Chrome / Edge 打开 · 进度自动保存在本浏览器') }))));
     if (extra) tl.append(extra);
   }
