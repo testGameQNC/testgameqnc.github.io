@@ -3779,7 +3779,7 @@ const Y2K = (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const strip = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   // Resolve legacy default names at display time so existing saves stay intact.
-  // 玩家沿用第一部的昵称时，“K哥”“K老师”也跟着换成昵称（第一部一律“{player}师傅”，不分性别）。
+  // 旧存档可能使用自定义昵称，读档时仍按原称呼显示。
   function playerText(s, html = false, name = S ? S.player : '') {
     const nm = name || '老K', own = nm !== '老K' && nm !== _t('老K');
     const again = own && /老K|K哥|K老师/.test(nm) ? nm.replace(/[.*+?^$()|[\]\{}]/g, '\$&') + '|' : '';
@@ -6125,7 +6125,7 @@ const Y2K = (() => {
     const panel = h('div', { class: 'title-panel-host' });
     menu.append(
       h('button', { class: 'tbtn', id: 'trial-continue', text: auto?.flags.dlg_c2_end ? '查看试玩结尾' : _t('继续调查'), disabled: !auto, onclick: () => { const o = unsavedBoundary || readSave('auto'); if (o) loadState(o); } }),
-      h('button', { class: 'tbtn', text: _t('新的调查'), onclick: e => newGamePanel(panel, !!auto, e.currentTarget) }),
+      h('button', { class: 'tbtn', text: _t('新的调查'), onclick: e => startInvestigation(panel, e.currentTarget) }),
       h('button', { class: 'tbtn', text: _t('读取存档'), onclick: e => loadPanel(panel, e.currentTarget) }),
       h('div', {class:'trial-range',text:'试玩内容　序章 · 第一章 · 第二章'}));
     // 隐藏结局解锁的收音机独立放在标题页右下角，不占主菜单的位置。
@@ -6185,20 +6185,15 @@ const Y2K = (() => {
     });
     host.append(layer); closeBtn.focus(); return body;
   }
-  function newGamePanel(panel, hasSave, opener) {
-    let prev = ''; try { prev = JSON.parse(LS.get('y2k2_auto') || '{}').player || ''; } catch (e) { }
-    const inp = h('input', { type: 'text', id: 'nick', maxlength: 12, placeholder: _t('老K'), value: prev && prev !== '老K' ? prev : '' });
+  function startInvestigation(panel, opener) {
     const go = () => {
-      const name = inp.value.trim() || _t('老K');
       LS.del(KEY.pre);
-      loadState(fresh(name));
+      loadState(fresh('老K'));
     };
-    inp.onkeydown = (e) => { if (confirmInput(e)) go(); };
-    titlePanel(panel, '你的名字', opener).append(
-      h('div', { class: 'muted', text: '前两部里，你叫什么？（留空就是“老K”）' }), h('div', { style: { height: '8px' } }), inp,
-      ...(hasSave ? [h('div', { class: 'muted', style: { marginTop: '8px' }, text: _t('注意：开始新调查会覆盖自动存档（手动存档位不受影响）。') })] : []),
+    if (!unsavedBoundary && !readSave('auto')) return go();
+    titlePanel(panel, _t('新的调查'), opener).append(
+      h('div', { class: 'muted', text: _t('注意：开始新调查会覆盖自动存档（手动存档位不受影响）。') }),
       h('div', { class: 'row' }, h('button', { class: 'tbtn', text: _t('开始'), onclick: go })));
-    if (!touchKeyboard()) inp.focus();
   }
   function loadPanel(panel, opener) {
     const p = titlePanel(panel, _t('读取存档'), opener);
